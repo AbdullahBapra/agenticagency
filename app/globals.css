@@ -1,26 +1,440 @@
 @import "tailwindcss";
 
+/* ============================================================
+   TAILWIND THEME TOKENS  — maps all design vars as utilities
+   bg-accent, text-fg-2, border-line, font-mono, etc.
+   ============================================================ */
+@theme {
+  --color-bg:        #0a0a0a;
+  --color-bg-1:      #0f0f0f;
+  --color-bg-2:      #141414;
+  --color-bg-3:      #1a1a1a;
+  --color-line:      #1f1f1f;
+  --color-line-2:    #2a2a2a;
+  --color-fg:        #f4f1ec;
+  --color-fg-2:      #b8b3aa;
+  --color-fg-3:      #76726b;
+  --color-fg-4:      #4a4742;
+  --color-accent:    #ff7a1a;
+  --color-light-bg:  #f1ede5;
+  --color-light-fg:  #1a1a1a;
+  --color-green:     #4ade80;
+  --color-yellow:    #fbbf24;
+  --color-blue:      #93c5fd;
+
+  --font-serif: "Instrument Serif", "Times New Roman", serif;
+  --font-mono:  "JetBrains Mono", ui-monospace, monospace;
+  --font-sans:  "Inter", -apple-system, system-ui, sans-serif;
+}
+
+/* ============================================================
+   CSS VARIABLES — still needed for remaining CSS + JS
+   ============================================================ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bg:          #0a0a0a;
+  --bg-1:        #0f0f0f;
+  --bg-2:        #141414;
+  --bg-3:        #1a1a1a;
+  --line:        #1f1f1f;
+  --line-2:      #2a2a2a;
+  --fg:          #f4f1ec;
+  --fg-2:        #b8b3aa;
+  --fg-3:        #76726b;
+  --fg-4:        #4a4742;
+  --accent:      #ff7a1a;
+  --accent-soft: rgba(255, 122, 26, 0.12);
+  --light-bg:    #f1ede5;
+  --light-fg:    #1a1a1a;
+  --serif: "Instrument Serif", "Times New Roman", serif;
+  --mono:  "JetBrains Mono", ui-monospace, monospace;
+  --sans:  "Inter", -apple-system, system-ui, sans-serif;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
+/* ============================================================
+   BASE RESET
+   ============================================================ */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--bg); color: var(--fg);
+  font-family: var(--sans); font-size: 15px;
+  line-height: 1.5; -webkit-font-smoothing: antialiased; overflow-x: hidden;
+}
+a { color: inherit; text-decoration: none; }
+button { font-family: inherit; }
+::selection { background: var(--accent); color: #0a0a0a; }
+
+/* ============================================================
+   ANIMATION SYSTEM
+   ============================================================ */
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  html { scroll-behavior: auto; }
+}
+
+body.page-enter { animation: pageEnter .7s cubic-bezier(.2,.7,.2,1) both; }
+@keyframes pageEnter {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* Reveal on scroll — used across every page */
+.reveal {
+  opacity: 0; transform: translateY(24px);
+  transition: opacity .9s cubic-bezier(.2,.7,.2,1), transform .9s cubic-bezier(.2,.7,.2,1);
+  transition-delay: var(--rd, 0ms); will-change: opacity, transform;
+}
+.reveal.in { opacity: 1; transform: none; }
+
+.reveal-stagger > * {
+  opacity: 0; transform: translateY(18px);
+  transition: opacity .8s cubic-bezier(.2,.7,.2,1), transform .8s cubic-bezier(.2,.7,.2,1);
+}
+.reveal-stagger.in > * { opacity: 1; transform: none; }
+.reveal-stagger.in > *:nth-child(1)  { transition-delay: 0ms; }
+.reveal-stagger.in > *:nth-child(2)  { transition-delay: 70ms; }
+.reveal-stagger.in > *:nth-child(3)  { transition-delay: 140ms; }
+.reveal-stagger.in > *:nth-child(4)  { transition-delay: 210ms; }
+.reveal-stagger.in > *:nth-child(5)  { transition-delay: 280ms; }
+.reveal-stagger.in > *:nth-child(6)  { transition-delay: 350ms; }
+.reveal-stagger.in > *:nth-child(7)  { transition-delay: 420ms; }
+.reveal-stagger.in > *:nth-child(8)  { transition-delay: 490ms; }
+.reveal-stagger.in > *:nth-child(9)  { transition-delay: 560ms; }
+
+/* Hover lift — opt-in */
+.hover-lift { transition: transform .35s cubic-bezier(.2,.7,.2,1), border-color .25s, box-shadow .35s; }
+.hover-lift:hover { transform: translateY(-4px); }
+
+/* Animated underline — opt-in */
+.underline-anim { position: relative; }
+.underline-anim::after {
+  content: ""; position: absolute; left: 0; bottom: -3px; height: 1px; width: 100%;
+  background: currentColor; transform: scaleX(0); transform-origin: right;
+  transition: transform .45s cubic-bezier(.2,.7,.2,1);
+}
+.underline-anim:hover::after { transform: scaleX(1); transform-origin: left; }
+
+/* ============================================================
+   LAYOUT ATOMS (used on every page)
+   ============================================================ */
+.wrap { max-width: 1440px; margin: 0 auto; padding: 0 32px; }
+@media (max-width: 640px) { .wrap { padding: 0 20px; } }
+
+/* Dot-grid background — used in hero sections */
+.grid-bg {
+  position: absolute; inset: 0; pointer-events: none;
+  background-image:
+    linear-gradient(to right,  rgba(255,255,255,0.025) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255,255,255,0.025) 1px, transparent 1px);
+  background-size: 80px 80px;
+}
+
+/* Eyebrow label — used throughout */
+.eyebrow {
+  font-family: var(--mono); font-size: 11px; font-weight: 500;
+  letter-spacing: 0.12em; text-transform: uppercase; color: var(--fg-3);
+  display: inline-flex; align-items: center; gap: 8px;
+}
+.eyebrow::before {
+  content: ""; width: 6px; height: 6px; background: var(--accent); display: inline-block; flex-shrink: 0;
+}
+.eyebrow-light { color: #5a564d; }
+.eyebrow-light::before { background: #1a1a1a; }
+
+/* ============================================================
+   NAV — complex ::after pseudo-elements + backdrop
+   ============================================================ */
+nav.topbar {
+  position: sticky; top: 0; z-index: 50;
+  background: rgba(10,10,10,0.8);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--line);
+}
+.logo-mark {
+  width: 18px; height: 18px; background: var(--accent);
+  display: inline-block; position: relative; flex-shrink: 0;
+}
+.logo-mark::after { content: ""; position: absolute; inset: 4px; background: var(--bg); }
+.logo-mark.big { width: 22px; height: 22px; margin-top: 4px; }
+.logo-mark.big::after { inset: 5px; }
+
+/* Free-audit nav button — explicit color so unlayered `a { color: inherit }` doesn't swallow it */
+.free-audit-btn          { color: #0a0a0a; }
+.free-audit-btn:hover    { color: #1a0f00; }
+
+/* Solution card CTA — needs unlayered rule to beat `a { color: inherit }` */
+.sol-view-btn            { color: var(--fg-2); background: var(--bg-2); }
+.sol-view-btn:hover      { color: var(--accent); }
+
+.nav-links a { position: relative; padding: 4px 0; transition: color .2s; }
+.nav-links a::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0;
+  height: 1px; background: var(--accent);
+  transform: scaleX(0); transform-origin: right; transition: transform .25s ease;
+}
+.nav-links a:hover::after, .nav-links a.is-active::after { transform: scaleX(1); transform-origin: left; }
+
+.status .dot {
+  width: 6px; height: 6px; border-radius: 50%; background: #4ade80;
+  box-shadow: 0 0 0 0 rgba(74,222,128,.6); animation: pulse 2s infinite;
+}
+@keyframes pulse {
+  0%   { box-shadow: 0 0 0 0 rgba(74,222,128,.5); }
+  70%  { box-shadow: 0 0 0 6px rgba(74,222,128,0); }
+  100% { box-shadow: 0 0 0 0 rgba(74,222,128,0); }
+}
+
+/* Mobile nav overlay */
+.mobile-nav { display: none; }
+.mobile-nav.open { display: flex; }
+
+/* ============================================================
+   PAGE HERO — shared by every inner page
+   ============================================================ */
+.page-hero {
+  padding: 120px 0 80px; position: relative; overflow: hidden;
+  border-bottom: 1px solid var(--line);
+}
+@media (max-width: 640px) { .page-hero { padding: 80px 0 60px; } }
+.page-hero .grid-bg { opacity: 0.5; }
+
+.page-hero-glow {
+  position: absolute; pointer-events: none;
+  top: -100px; left: 50%; transform: translateX(-50%);
+  width: 900px; height: 500px;
+  background: radial-gradient(ellipse at center, var(--accent-soft) 0%, transparent 60%);
+  filter: blur(40px);
+}
+.page-hero-inner { position: relative; z-index: 2; max-width: 900px; }
+
+/* Page hero crumbs */
+.crumbs {
+  font-family: var(--mono); font-size: 11px; color: var(--fg-3);
+  display: flex; gap: 12px; align-items: center; margin-bottom: 12px;
+  letter-spacing: 0.08em; text-transform: uppercase;
+}
+.crumbs a { color: var(--fg-3); transition: color .2s; }
+.crumbs a:hover { color: var(--accent); }
+.crumbs .sep { color: var(--line-2); }
+
+/* Page title */
+.page-title {
+  font-family: var(--serif); font-weight: 400;
+  font-size: clamp(52px, 9vw, 132px);
+  line-height: 0.95; letter-spacing: -0.025em; margin: 22px 0 20px;
+}
+@media (max-width: 640px) { .page-title { font-size: clamp(40px, 12vw, 80px); } }
+.page-title .ital { color: var(--accent); font-style: italic; }
+.page-sub { color: var(--fg-2); font-size: 18px; max-width: 580px; line-height: 1.55; }
+@media (max-width: 640px) { .page-sub { font-size: 16px; } }
+
+/* Section typography — used in many sections */
+.section-title {
+  font-family: var(--serif); font-weight: 400;
+  font-size: clamp(36px, 5.4vw, 76px);
+  line-height: 1; margin: 18px 0 22px; letter-spacing: -0.02em;
+}
+.section-title .ital { color: var(--accent); font-style: italic; }
+.section-sub { color: var(--fg-2); font-size: 17px; max-width: 560px; line-height: 1.5; }
+@media (max-width: 640px) { .section-sub { font-size: 15px; } }
+
+/* ============================================================
+   BUTTONS — used across many pages
+   ============================================================ */
+.cta-primary {
+  background: var(--accent); color: #1a0f00; border: 0;
+  padding: 14px 22px; font-family: var(--mono); font-weight: 600;
+  font-size: 13px; letter-spacing: 0.04em; text-transform: uppercase;
+  cursor: pointer; display: inline-flex; align-items: center; gap: 14px;
+  position: relative; overflow: hidden;
+  transition: transform .2s, box-shadow .2s;
+}
+.cta-primary:hover { box-shadow: 0 0 30px 0 var(--accent-soft), 0 0 0 1px var(--accent); transform: translateY(-1px); }
+.cta-primary::before {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(120deg, transparent 30%, rgba(255,255,255,0.28) 50%, transparent 70%);
+  transform: translateX(-120%); transition: transform .7s cubic-bezier(.2,.7,.2,1);
+}
+.cta-primary:hover::before { transform: translateX(120%); }
+.cta-primary > * { position: relative; z-index: 1; }
+.cta-primary .arr { transition: transform .2s; }
+.cta-primary:hover .arr { transform: translateX(4px); }
+.cta-primary.big { padding: 18px 28px; font-size: 14px; }
+.cta-primary:disabled { opacity: 0.35; cursor: not-allowed; }
+.cta-primary:disabled:hover { box-shadow: none; transform: none; }
+
+.btn-primary {
+  background: var(--accent); color: #1a0f00; border: 0;
+  padding: 14px 22px; font-family: var(--mono); font-weight: 600;
+  font-size: 13px; letter-spacing: 0.04em; text-transform: uppercase;
+  cursor: pointer; display: inline-flex; align-items: center; gap: 14px;
+  position: relative; overflow: hidden; transition: transform .2s, box-shadow .2s;
+}
+.btn-primary::after { content: "→"; transition: transform .2s; }
+.btn-primary:hover { box-shadow: 0 0 30px 0 var(--accent-soft), 0 0 0 1px var(--accent); transform: translateY(-1px); }
+.btn-primary:hover::after { transform: translateX(4px); }
+
+.btn-ghost {
+  background: transparent; color: var(--fg); border: 1px solid var(--line-2);
+  padding: 13px 22px; font-family: var(--mono); font-size: 13px;
+  letter-spacing: 0.04em; text-transform: uppercase;
+  cursor: pointer; display: inline-flex; align-items: center; gap: 12px;
+  transition: border-color .2s, color .2s;
+}
+.btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+/* Chip — service/stack tags */
+.chip {
+  font-family: var(--mono); font-size: 11px; padding: 5px 10px;
+  border: 1px solid var(--line-2); color: var(--fg-2); background: var(--bg-2);
+  border-radius: 3px; transition: border-color .2s, color .2s; display: inline-block;
+}
+.chip:hover { border-color: var(--accent); color: var(--accent); }
+
+/* Bullet dot — service lists, pricing */
+.b-dot { color: var(--accent); font-family: var(--mono); font-size: 12px; flex-shrink: 0; }
+
+/* ============================================================
+   FOOTER — shared on every page
+   ============================================================ */
+.footer {
+  padding: 80px 0 28px; border-top: 1px solid var(--line);
+  background: #060606; position: relative;
+}
+.foot-brand { display: flex; gap: 14px; align-items: flex-start; }
+.foot-name { font-family: var(--serif); font-size: 28px; letter-spacing: -0.01em; font-weight: 400; }
+.foot-tag { font-family: var(--mono); font-size: 11px; color: var(--fg-3); margin-top: 4px; }
+.foot-h { font-family: var(--mono); font-size: 11px; color: var(--fg-3); letter-spacing: 0.1em; margin-bottom: 10px; }
+.foot-bigword {
+  font-family: var(--serif); font-weight: 400;
+  font-size: clamp(60px, 18vw, 280px); line-height: 0.85; letter-spacing: -0.04em;
+  color: transparent; -webkit-text-stroke: 1px var(--line-2);
+  margin: 40px 0; user-select: none; white-space: nowrap; overflow: hidden;
+}
+
+/* ============================================================
+   SOLUTIONS — shared grid used on listing + inner pages
+   ============================================================ */
+.sol-card {
+  border-right: 1px solid var(--line); border-bottom: 1px solid var(--line);
+  padding: 36px 30px; position: relative; transition: background .3s;
+  display: flex; flex-direction: column;
+}
+.sol-card:hover { background: var(--bg-1); }
+.sol-card::before {
+  content: ""; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform .4s;
+}
+.sol-card:hover::before { transform: scaleX(1); }
+
+/* Solution inner page steps connector line */
+.si-step { position: relative; }
+.si-step::before {
+  content: ""; position: absolute; left: 27px; top: 56px; bottom: -1px;
+  width: 2px; background: linear-gradient(180deg, var(--accent), transparent); opacity: 0.3;
+}
+.si-step:last-child::before { display: none; }
+
+/* Industry chip with dot */
+.si-for-chip::before { content: ""; width: 6px; height: 6px; background: var(--accent); flex-shrink: 0; }
+
+/* ============================================================
+   ANIMATED TERMINAL (hero) — complex JS-driven animation
+   ============================================================ */
+.caret { color: var(--accent); animation: blink 1s step-end infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.term-line { white-space: pre; opacity: 0; animation: termFade .35s forwards; }
+@keyframes termFade { to { opacity: 1; } }
+.status-dot {
+  width: 6px; height: 6px; border-radius: 50%; background: #4ade80;
+  display: inline-block; margin-right: 6px; box-shadow: 0 0 8px #4ade80;
+}
+
+/* Marquee animation */
+@keyframes mq { to { transform: translateX(-50%); } }
+
+/* Scroll cue animation */
+@keyframes scrollCue {
+  0%, 100% { transform: translateY(0); opacity: 1; }
+  50%       { transform: translateY(8px); opacity: 0.3; }
+}
+
+/* Flow pipeline pulse */
+@keyframes pulseFlow {
+  0%   { left: 0; opacity: 0; }
+  10%  { opacity: 1; }
+  90%  { opacity: 1; }
+  100% { left: 100%; opacity: 0; }
+}
+
+/* AEO bar grow */
+@keyframes barGrow { from { width: 0; } }
+
+/* Card slide in */
+@keyframes cardIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* Step in (book / form) */
+@keyframes stepIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+/* Confirm pop */
+@keyframes pop { from { transform: scale(0.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+/* Eyebrow dot pop */
+.reveal.in .eyebrow::before { animation: eyebrowPop .6s cubic-bezier(.2,.7,.2,1) both; }
+@keyframes eyebrowPop {
+  0%   { transform: scale(0); opacity: 0; }
+  60%  { transform: scale(1.4); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* Quiz progress bar */
+@keyframes quizProgress { from { width: 0; } }
+
+/* ============================================================
+   CTA BAND — used on every inner page (About, Services, etc.)
+   ============================================================ */
+.cta-band-glow {
+  position: absolute; inset: auto 0 -200px 0; height: 600px;
+  background: radial-gradient(ellipse at center, var(--accent-soft) 0%, transparent 60%);
+  pointer-events: none;
+}
+
+/* Contact section glow */
+.contact-glow {
+  position: absolute; inset: auto 0 -200px 0; height: 600px;
+  background: radial-gradient(ellipse at center, var(--accent-soft) 0%, transparent 60%);
+  pointer-events: none;
+}
+
+/* Hero glow (homepage hero) */
+.hero-glow {
+  position: absolute; pointer-events: none;
+  top: 10%; left: 50%; transform: translateX(-50%);
+  width: 1100px; height: 700px;
+  background: radial-gradient(ellipse at center, var(--accent-soft) 0%, transparent 60%);
+  filter: blur(40px); z-index: 0;
+}
+
+/* si-CTA glow */
+.si-cta-glow {
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse at 50% 100%, var(--accent-soft) 0%, transparent 65%);
+  pointer-events: none;
+}
+
+/* ============================================================
+   PRINT / PDF STYLES
+   ============================================================ */
+.print-header, .print-footer { display: none; }
+@media print {
+  body { background: #fff !important; color: #1a1a1a !important; }
+  nav.topbar, footer, .how-steps, .faq-section, .audit-hero,
+  .quiz-actions, .report-actions, .book-cta, .si-cta { display: none !important; }
+  .quiz-shell { display: block !important; border: none !important; background: #fff !important; }
+  .quiz-body { padding: 0 !important; min-height: auto !important; }
+  .print-header, .print-footer { display: block !important; font-family: "JetBrains Mono", monospace; font-size: 11px; color: #76726b; }
+  .print-header { margin-bottom: 32px; padding-bottom: 16px; border-bottom: 2px solid #c45a0a; }
+  .print-footer { margin-top: 32px; padding-top: 12px; border-top: 1px solid #ddd; text-align: center; }
+  @page { margin: 1.5cm 2cm; }
 }
